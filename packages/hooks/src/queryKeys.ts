@@ -14,8 +14,8 @@ export const litabibleKeys = {
   audio: (host: string, audioId: string, bookId: number, chapter: number) =>
     [...litabibleKeys.all(host), 'audio', audioId, bookId, chapter] as const,
   videos: (host: string) => [...litabibleKeys.all(host), 'videos'] as const,
-  films: (locale: string) => ['arclight', 'films', locale] as const,
+  films: (locale: string, languageId?: number) => ['arclight', 'films', locale, languageId ?? 'ui'] as const,
   film: (id: string, locale: string) => ['arclight', 'film', id, locale] as const,
-  episodes: (id: string, locale: string) => ['arclight', 'episodes', id, locale] as const,
-  stream: (id: string, locale: string) => ['arclight', 'stream', id, locale] as const,
+  episodes: (id: string, locale: string, languageId?: number) => ['arclight', 'episodes', id, locale, languageId ?? 'ui'] as const,
+  stream: (id: string, locale: string, languageId?: number) => ['arclight', 'stream', id, locale, languageId ?? 'ui'] as const,
 }

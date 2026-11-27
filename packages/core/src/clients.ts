@@ -1,5 +1,6 @@
 import { ApiClient, ApiError, getApiErrorCode } from './client'
 import { isValidChapter } from './bible/canon'
+import { OPEN_BIBLE_LANGUAGE_NAMES, OPEN_BIBLE_VERSIONS, OpenBibleClient, getOpenBibleVersion } from './bible/open-bible'
 import {
   AudioCatalogSchema,
   AudioChapterSchema,
@@ -53,19 +54,37 @@ export interface ChapterRequest {
 }
 
 export const MIN_SEARCH_LENGTH = 2
+/** `SearchResponse.error` when the version cannot be searched (open local-language versions). */
+export const SEARCH_UNSUPPORTED = 'search_unsupported'
 
 /** Bible text, search and audio — `/api/bible/*`. */
 export class BibleClient {
-  constructor(private readonly client: ApiClient) {}
+  constructor(
+    private readonly client: ApiClient,
+    /** Freely licensed local-language Bibles the website API does not carry yet. */
+    private readonly openBible: OpenBibleClient = new OpenBibleClient(),
+  ) {}
 
-  getVersions({ signal }: Signal = {}): Promise<VersionsCatalog> {
-    return this.client.get('/api/bible/versions', VersionsCatalogSchema, { signal })
+  /** Website catalogue + open local-language versions (appended to their language). */
+  async getVersions({ signal }: Signal = {}): Promise<VersionsCatalog> {
+    const catalog = await this.client.get('/api/bible/versions', VersionsCatalogSchema, { signal })
+    const known = new Set(catalog.versions.map((v) => v.id))
+    const extra = OPEN_BIBLE_VERSIONS.filter((v) => !known.has(v.id)).map(({ openBibleId: _id, ...version }) => version)
+    const languageOrder = [...catalog.languageOrder]
+    for (const v of extra) if (!languageOrder.includes(v.language)) languageOrder.push(v.language)
+    return {
+      versions: [...catalog.versions, ...extra],
+      languageNames: { ...OPEN_BIBLE_LANGUAGE_NAMES, ...catalog.languageNames },
+      languageOrder,
+    }
   }
 
   async getChapter({ versionId, bookId, chapter }: ChapterRequest, { signal }: Signal = {}): Promise<Chapter> {
     if (!isValidChapter({ bookId, chapter })) {
       throw new RangeError(`Invalid chapter: book ${bookId}, chapter ${chapter}`)
     }
+    const open = getOpenBibleVersion(versionId)
+    if (open) return this.openBible.getChapter(open, bookId, chapter, { signal }).catch(mapUnavailable)
     return this.client
       .get('/api/bible/chapter', ChapterSchema, {
         params: { version: versionId, book: bookId, chapter },
@@ -81,6 +100,10 @@ export class BibleClient {
     const q = query.trim()
     if (q.length < MIN_SEARCH_LENGTH) {
       return Promise.resolve({ results: [], translation: versionId, query: q })
+    }
+    // The website search only covers its own versions: never answer in another language.
+    if (getOpenBibleVersion(versionId)) {
+      return Promise.resolve({ results: [], translation: versionId, query: q, error: SEARCH_UNSUPPORTED })
     }
     return this.client.get('/api/bible/search', SearchResponseSchema, {
       params: { q, version: versionId, limit: Math.min(Math.max(1, Math.floor(limit)), 100) },

@@ -1,15 +1,13 @@
 import { useCallback, useState } from 'react'
 import { FlatList, Linking, RefreshControl, StyleSheet, View } from 'react-native'
-import { router } from 'expo-router'
-import { LITABIBLE_LINKS, videoWatchUrl, type Film, type Video } from '@litabible/core'
-import { useFilms, useVideos } from '@litabible/hooks'
+import { LITABIBLE_LINKS, videoWatchUrl, type Video } from '@litabible/core'
+import { useVideos } from '@litabible/hooks'
+import { FilmsList } from '@/features/films/FilmsList'
 import {
   AppText,
   Button,
   ErrorState,
-  FilmCard,
   LoadingState,
-  MessageState,
   SegmentedControl,
   VideoCard,
   spacing,
@@ -39,40 +37,8 @@ export default function VideosScreen() {
           ]}
         />
       </View>
-      {section === 'films' ? <FilmsList /> : <ChannelVideos />}
+      {section === 'films' ? <FilmsList intro={t('films.intro')} /> : <ChannelVideos />}
     </View>
-  )
-}
-
-function FilmsList() {
-  const { t, locale } = useT()
-  const { colors } = useTheme()
-  const films = useFilms(locale)
-  const open = useCallback((film: Film) => router.push({ pathname: '/film/[id]', params: { id: film.mediaComponentId } }), [])
-
-  if (films.isPending) return <LoadingState />
-  if (films.isError) return <ErrorState onRetry={() => void films.refetch()} />
-  if (films.data.length === 0) return <MessageState icon="film-outline" title={t('films.none')} />
-
-  return (
-    <FlatList
-      data={films.data}
-      keyExtractor={(f) => f.mediaComponentId}
-      contentContainerStyle={styles.content}
-      refreshControl={
-        <RefreshControl refreshing={films.isRefetching} onRefresh={() => void films.refetch()} tintColor={colors.brand} colors={[colors.brand]} />
-      }
-      ListHeaderComponent={<AppText muted style={styles.header}>{t('films.intro')}</AppText>}
-      renderItem={({ item }) => <FilmCard film={item} onPress={open} />}
-      ItemSeparatorComponent={() => <View style={{ height: spacing.lg }} />}
-      ListFooterComponent={
-        <AppText variant="caption" muted style={styles.credit}>
-          {t('films.credit')}
-        </AppText>
-      }
-      initialNumToRender={6}
-      windowSize={7}
-    />
   )
 }
 

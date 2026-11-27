@@ -5,12 +5,15 @@ import { useFilmsClient } from './internal/useClients'
 
 const HOUR = 60 * 60 * 1000
 
-/** Bible films / series with an audio track in the UI language (Jesus Film Project). */
-export function useFilms(locale: Locale) {
+/**
+ * Bible films / series (Jesus Film Project) with an audio track in the UI
+ * language, or in `languageId` (Arclight id of a local language: Mooré, Baoulé…).
+ */
+export function useFilms(locale: Locale, languageId?: number) {
   const films = useFilmsClient()
   return useQuery({
-    queryKey: litabibleKeys.films(locale),
-    queryFn: ({ signal }) => films.listFilms(locale, { signal }),
+    queryKey: litabibleKeys.films(locale, languageId),
+    queryFn: ({ signal }) => films.listFilms(locale, { signal, languageId }),
     // Ordering applied on read so cached lists follow the current featured order too.
     select: sortFeaturedFirst,
     staleTime: 12 * HOUR,
@@ -27,22 +30,26 @@ export function useFilm(id: string | undefined, locale: Locale) {
   })
 }
 
-export function useFilmEpisodes(id: string | undefined, locale: Locale, { enabled = true }: { enabled?: boolean } = {}) {
+export function useFilmEpisodes(
+  id: string | undefined,
+  locale: Locale,
+  { enabled = true, languageId }: { enabled?: boolean; languageId?: number } = {},
+) {
   const films = useFilmsClient()
   return useQuery({
-    queryKey: litabibleKeys.episodes(id ?? '', locale),
-    queryFn: ({ signal }) => films.getEpisodes(id!, locale, { signal }),
+    queryKey: litabibleKeys.episodes(id ?? '', locale, languageId),
+    queryFn: ({ signal }) => films.getEpisodes(id!, locale, { signal, languageId }),
     enabled: enabled && !!id,
     staleTime: 12 * HOUR,
   })
 }
 
 /** Stream URLs are fetched on demand and never persisted (they may be rotated). */
-export function useFilmStream(id: string | undefined, locale: Locale) {
+export function useFilmStream(id: string | undefined, locale: Locale, languageId?: number) {
   const films = useFilmsClient()
   return useQuery({
-    queryKey: litabibleKeys.stream(id ?? '', locale),
-    queryFn: ({ signal }) => films.getStream(id!, locale, { signal }),
+    queryKey: litabibleKeys.stream(id ?? '', locale, languageId),
+    queryFn: ({ signal }) => films.getStream(id!, locale, { signal, languageId }),
     enabled: !!id,
     staleTime: HOUR,
     gcTime: 2 * HOUR,

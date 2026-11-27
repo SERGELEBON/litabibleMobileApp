@@ -13,6 +13,8 @@ export const BibleVersionSchema = z.object({
   name: z.string(),
   language: z.string(),
   ntOnly: z.boolean().default(false),
+  /** Copyright line to show with the text (versions from other providers). */
+  attribution: z.string().optional(),
 })
 export type BibleVersion = z.infer<typeof BibleVersionSchema>
 

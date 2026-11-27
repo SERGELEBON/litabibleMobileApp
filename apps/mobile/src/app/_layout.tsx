@@ -107,6 +107,7 @@ function RootStack() {
         <Stack.Screen name="language" options={{ presentation: 'modal', title: t('language.title') }} />
         <Stack.Screen name="share-verse" options={{ presentation: 'modal', title: t('share.title') }} />
         <Stack.Screen name="film/[id]" options={{ title: t('films.tab_films'), headerRight: () => <HeaderActions /> }} />
+        <Stack.Screen name="films/[lang]" options={{ title: t('films.tab_films'), headerRight: () => <HeaderActions /> }} />
       </Stack>
     </>
   )

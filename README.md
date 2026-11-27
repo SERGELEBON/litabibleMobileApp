@@ -99,6 +99,37 @@ npm run lint           # ESLint sur tout le monorepo
 
 Build de production Android : voir la section **Publication** ci-dessous (GitHub Actions + Obtainium).
 
+## Onglet « Langues » (langues locales)
+
+Bouton jaune pulsé au centre de la barre d'onglets (animation coupée si « réduire les animations »
+est activé dans le téléphone). Pour chaque langue : versions, **Lire**, **Écouter** (audio du site)
+et **Films** (films bibliques doublés dans la langue). Choisir une langue bascule la Bible (texte +
+audio) ; les menus restent dans la langue de l'interface.
+
+| Langue | Texte | Audio / films | Source |
+|---|---|---|---|
+| Twi, Ewe, Yorùbá, Igbo, Hausa, Wolof, Malinké | ✅ | audio du site + films | litabible.com, Jesus Film Project |
+| **Soussou (Sosoxui)** | ✅ Bible complète | films | [eBible.org](https://ebible.org/Scriptures/details.php?id=sus) via [bible.helloao.org](https://bible.helloao.org) (licence CC BY-NC-ND : crédit affiché, texte non modifié) |
+| **Mooré, Dioula, Baoulé, Agni, Bété (Daloa, Gagnoa), Gouro, Ga, Bambara** | bientôt | ✅ films (JÉSUS, séries…) | Jesus Film Project (Arclight, gratuit) |
+
+Recherche faite (novembre 2026) : aucune source **libre** de texte pour Mooré, Gouro, Bété, Baoulé
+et Ga. Dioula (Bible complète), Agni (NT), Dan/Yacouba et Wè existent sur eBible.org mais sont
+**non redistribuables** (© Wycliffe) : il faut l'accord écrit de l'éditeur (Alliance Biblique de
+Côte d'Ivoire / Wycliffe) avant de les intégrer. Les Bibles audio de ces langues existent chez
+Bible Brain (Faith Comes By Hearing) : la clé API demandée permettra de les ajouter.
+
+Ajouter une langue : `packages/core/src/bible/open-bible.ts` (texte libre) ou
+`FILM_ONLY_LANGUAGES` dans `packages/core/src/bible/languages.ts` (id Arclight :
+`https://api.arclight.org/v2/media-languages?iso3=<code>`).
+
+## Verset du jour
+
+Carte en haut de « Aujourd'hui » (verset dans la version du lecteur) et **notification
+quotidienne** facultative : proposée dans la carte (« Activer ») et dans **Plus → Notification du
+verset du jour** (heure au choix). La permission Android n'est demandée qu'à l'activation. Les
+7 prochains jours sont programmés localement (pas de serveur) et reprogrammés à chaque retour dans
+l'app ; toucher la notification ouvre le verset dans la Bible.
+
 ## Publication et mises à jour automatiques (GitHub Actions + Obtainium)
 
 Dépôt : <https://github.com/SERGELEBON/litabibleMobileApp>

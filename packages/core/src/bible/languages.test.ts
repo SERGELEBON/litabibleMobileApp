@@ -23,8 +23,18 @@ const audios: AudioBible[] = [
 describe('groupBibleLanguages', () => {
   const langs = groupBibleLanguages(catalog, audios)
 
-  it('keeps the website order, appends unlisted languages and skips empty ones', () => {
-    expect(langs.map((l) => l.code)).toEqual(['fr', 'tw', 'wo', 'zz'])
+  it('keeps the website order, appends unlisted languages, then film-only local languages', () => {
+    const codes = langs.map((l) => l.code)
+    expect(codes.slice(0, 4)).toEqual(['fr', 'tw', 'wo', 'zz'])
+    expect(codes).not.toContain('de') // no text version: skipped
+    expect(codes).toEqual(expect.arrayContaining(['mos', 'dyu', 'bci', 'any', 'bev', 'btg', 'goa', 'gaa']))
+  })
+
+  it('gives film-only languages no text but a Jesus Film audio language', () => {
+    const moore = langs.find((l) => l.code === 'mos')!
+    expect(moore).toMatchObject({ name: 'Mooré', versions: [], local: true, arclightLanguageId: 2028 })
+    expect(pickVersionForLanguage(moore)).toBeUndefined()
+    expect(langs.find((l) => l.code === 'tw')!.arclightLanguageId).toBe(20525)
   })
 
   it('flags local languages and attaches recordings', () => {
@@ -43,13 +53,13 @@ describe('pickVersionForLanguage', () => {
   const wolof = langs.find((l) => l.code === 'wo')!
 
   it('keeps the current version when it is in the language', () => {
-    expect(pickVersionForLanguage(twi, 'AKCB').id).toBe('AKCB')
+    expect(pickVersionForLanguage(twi, 'AKCB')?.id).toBe('AKCB')
   })
   it('prefers a version that has a recording', () => {
-    expect(pickVersionForLanguage(twi, 'LSG').id).toBe('ASCB')
+    expect(pickVersionForLanguage(twi, 'LSG')?.id).toBe('ASCB')
   })
   it('prefers a complete Bible over a New Testament only', () => {
-    expect(pickVersionForLanguage(wolof).id).toBe('WOLMBS')
+    expect(pickVersionForLanguage(wolof)?.id).toBe('WOLMBS')
   })
 })
 

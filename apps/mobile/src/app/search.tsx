@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native'
 import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
-import { MIN_SEARCH_LENGTH, formatReference, parseReference, type SearchResult } from '@litabible/core'
+import { MIN_SEARCH_LENGTH, SEARCH_UNSUPPORTED, formatReference, parseReference, type SearchResult } from '@litabible/core'
 import { useBibleSearch } from '@litabible/hooks'
 import {
   AppText,
@@ -64,6 +64,8 @@ export default function SearchModal() {
   } else if (trimmed.length >= MIN_SEARCH_LENGTH) {
     if (search.isDebouncing || search.isPending) content = <LoadingState label={t('bible.searching')} />
     else if (search.isError) content = <ErrorState onRetry={() => void search.refetch()} />
+    else if (search.data.error === SEARCH_UNSUPPORTED)
+      content = <MessageState icon="search" title={t('reader.search_unsupported_title')} description={t('reader.search_unsupported_desc')} />
     else if (search.data.results.length === 0)
       content = <MessageState icon="search" title={t('bible.no_results')} description={t('bible.no_results_desc')} />
     else

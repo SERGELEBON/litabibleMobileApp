@@ -147,7 +147,13 @@ export default function BibleReaderScreen() {
   const canNext = getAdjacentChapter(position, 'next') !== null
 
   const footer = (
-    <View style={styles.nav}>
+    <View>
+      {version?.attribution ? (
+        <AppText variant="caption" muted style={styles.attribution}>
+          {version.name} · {version.attribution}
+        </AppText>
+      ) : null}
+      <View style={styles.nav}>
       <Button
         variant="dark"
         compact
@@ -164,6 +170,7 @@ export default function BibleReaderScreen() {
         onPress={() => goTo('next')}
         disabled={!canNext}
       />
+      </View>
     </View>
   )
 
@@ -320,6 +327,7 @@ export default function BibleReaderScreen() {
 }
 
 const styles = StyleSheet.create({
+  attribution: { textAlign: 'center', paddingHorizontal: spacing.xl, paddingTop: spacing.lg },
   flex: { flex: 1 },
   nav: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: spacing.xl, gap: spacing.md },
   fontPanel: {

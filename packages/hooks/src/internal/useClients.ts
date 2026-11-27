@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { ApiClient, BibleClient, ContactClient, FilmsClient, MediaClient } from '@litabible/core'
+import { ApiClient, BibleClient, ContactClient, FilmsClient, MediaClient, OpenBibleClient } from '@litabible/core'
 import { useLitabibleContext } from '../context/LitabibleContext'
 
 /** Memoized ApiClient built from the provider configuration (like YouVersion's useApiClient). */
@@ -12,9 +12,11 @@ export function useApiClient(): ApiClient {
 }
 
 export function useBibleClient(): BibleClient {
-  const override = useLitabibleContext().clients?.bible
+  const { clients, timeout } = useLitabibleContext()
+  const override = clients?.bible
   const api = useApiClient()
-  return useMemo(() => override ?? new BibleClient(api), [override, api])
+  // Open local-language Bibles: separate host, no LitaBible identity headers.
+  return useMemo(() => override ?? new BibleClient(api, new OpenBibleClient({ timeout })), [override, api, timeout])
 }
 
 export function useMediaClient(): MediaClient {

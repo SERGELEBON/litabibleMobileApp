@@ -12,11 +12,13 @@ import { usePreferences } from '@/store/preferences'
  * passages linked to the film ("Read in the Bible" opens the reader).
  */
 export default function FilmScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>()
+  const { id, lang } = useLocalSearchParams<{ id: string; lang?: string }>()
+  // Audio language: a local language chosen in the Languages tab, else the UI language.
+  const languageId = lang && Number.isFinite(Number(lang)) ? Number(lang) : undefined
   const { t, locale } = useT()
   const film = useFilm(id, locale)
   const hasEpisodes = (film.data?.containsCount ?? 0) > 0
-  const episodes = useFilmEpisodes(id, locale, { enabled: hasEpisodes })
+  const episodes = useFilmEpisodes(id, locale, { enabled: hasEpisodes, languageId })
   const [selectedId, setSelectedId] = useState<string>()
 
   // Series: start with the first episode; single film: play the film itself.
@@ -31,7 +33,7 @@ export default function FilmScreen() {
 
   const header = (
     <View style={styles.headerBlock}>
-      <Player filmId={playingId} poster={playing ? filmImage(playing, 'still') : undefined} />
+      <Player filmId={playingId} languageId={languageId} poster={playing ? filmImage(playing, 'still') : undefined} />
       <View style={styles.info}>
         <AppText variant="heading">{playing?.title ?? film.data.title}</AppText>
         {playing && playing.mediaComponentId !== film.data.mediaComponentId ? (
@@ -81,10 +83,10 @@ export default function FilmScreen() {
   )
 }
 
-function Player({ filmId, poster }: { filmId?: string; poster?: string }) {
+function Player({ filmId, languageId, poster }: { filmId?: string; languageId?: number; poster?: string }) {
   const { t, locale } = useT()
   const { width } = useWindowDimensions()
-  const stream = useFilmStream(filmId, locale)
+  const stream = useFilmStream(filmId, locale, languageId)
   const player = useVideoPlayer(null, (p) => {
     p.staysActiveInBackground = false
   })

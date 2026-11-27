@@ -4,7 +4,6 @@ import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { Ionicons } from '@expo/vector-icons'
 import {
-  COMING_SOON_LANGUAGES,
   groupBibleLanguages,
   pickVersionForLanguage,
   type AudioBible,
@@ -50,14 +49,24 @@ export default function LanguagesScreen() {
   }
 
   const listen = (language: BibleLanguage, recording: AudioBible) => {
-    chooseBible(recording.textVersionId ?? pickVersionForLanguage(language).id, { audioId: recording.id, listen: true })
+    const versionId = recording.textVersionId ?? pickVersionForLanguage(language)?.id
+    if (!versionId) return
+    chooseBible(versionId, { audioId: recording.id, listen: true })
     announce(language.name)
     router.navigate('/')
+  }
+
+  const films = (language: BibleLanguage) => {
+    if (!language.arclightLanguageId) return
+    void Haptics.selectionAsync().catch(() => undefined)
+    router.push({ pathname: '/films/[lang]', params: { lang: String(language.arclightLanguageId), name: language.name } })
   }
 
   const local = languages.filter((l) => l.local)
   const international = languages.filter((l) => !l.local)
   const uiLanguage = LOCALE_OPTIONS.find((l) => l.code === locale)?.name ?? locale
+  // Website "Coming soon" list: local languages whose Bible text is not available yet.
+  const textComingSoon = local.filter((l) => l.versions.length === 0).map((l) => l.name)
 
   const renderCard = (language: BibleLanguage) => (
     <LanguageCard
@@ -67,6 +76,7 @@ export default function LanguagesScreen() {
       currentVersionId={versionId}
       onRead={(v) => read(language, v)}
       onListen={(a) => listen(language, a)}
+      onFilms={() => films(language)}
     />
   )
 
@@ -103,7 +113,7 @@ export default function LanguagesScreen() {
       <View style={[styles.soon, { borderTopColor: colors.border }]}>
         <AppText variant="subheading">{t('bible.coming_soon')}</AppText>
         <View style={styles.soonChips}>
-          {COMING_SOON_LANGUAGES.map((name) => (
+          {textComingSoon.map((name) => (
             <View key={name} style={[styles.soonChip, { backgroundColor: colors.surfaceMuted, borderColor: colors.border }]}>
               <AppText style={styles.soonText} muted>
                 {name}
@@ -119,6 +129,9 @@ export default function LanguagesScreen() {
       <AppText variant="caption" muted style={styles.hint}>
         {t('languages.app_language_hint', { lang: uiLanguage })}
       </AppText>
+      <AppText variant="caption" muted style={styles.hint}>
+        {t('languages.sources')}
+      </AppText>
     </ScrollView>
   )
 }
@@ -129,21 +142,25 @@ function LanguageCard({
   currentVersionId,
   onRead,
   onListen,
+  onFilms,
 }: {
   language: BibleLanguage
   current: boolean
   currentVersionId: string
   onRead: (version: BibleVersion) => void
   onListen: (recording: AudioBible) => void
+  onFilms: () => void
 }) {
   const { t } = useT()
   const { colors } = useTheme()
   const preferred = pickVersionForLanguage(language, currentVersionId)
-  const recording =
-    language.recordings.find((a) => a.textVersionId === preferred.id) ?? language.recordings[0]
-  const counts = language.recordings.length
-    ? t('languages.counts', { v: language.versions.length, a: language.recordings.length })
-    : t('languages.counts_text', { v: language.versions.length })
+  const recording = language.recordings.find((a) => a.textVersionId === preferred?.id) ?? language.recordings[0]
+  const hasText = preferred !== undefined
+  const counts = !hasText
+    ? t('languages.film_only_counts')
+    : language.recordings.length
+      ? t('languages.counts', { v: language.versions.length, a: language.recordings.length })
+      : t('languages.counts_text', { v: language.versions.length })
 
   return (
     <View
@@ -201,17 +218,37 @@ function LanguageCard({
       ) : null}
 
       <View style={styles.actions}>
-        <ActionButton icon="book-outline" label={t('bible.read')} variant="outline" onPress={() => onRead(preferred)} />
+        {hasText ? (
+          <ActionButton icon="book-outline" label={t('bible.read')} variant="outline" onPress={() => onRead(preferred)} />
+        ) : (
+          <Soon label={t('languages.text_soon')} />
+        )}
         {recording ? (
           <ActionButton icon="headset" label={t('bible.listen')} variant="solid" onPress={() => onListen(recording)} />
-        ) : (
-          <View style={[styles.soonAudio, { borderColor: colors.border }]}>
-            <AppText variant="caption" muted>
-              {t('bible.audio_soon')}
-            </AppText>
-          </View>
-        )}
+        ) : hasText && !language.arclightLanguageId ? (
+          <Soon label={t('bible.audio_soon')} />
+        ) : null}
+        {language.arclightLanguageId ? (
+          <ActionButton
+            icon="film-outline"
+            label={t('languages.films')}
+            variant={hasText ? 'outline' : 'solid'}
+            onPress={onFilms}
+            accessibilityHint={t('languages.films_hint')}
+          />
+        ) : null}
       </View>
+    </View>
+  )
+}
+
+function Soon({ label }: { label: string }) {
+  const { colors } = useTheme()
+  return (
+    <View style={[styles.soonAudio, { borderColor: colors.border }]}>
+      <AppText variant="caption" muted>
+        {label}
+      </AppText>
     </View>
   )
 }
@@ -221,11 +258,13 @@ function ActionButton({
   label,
   variant,
   onPress,
+  accessibilityHint,
 }: {
   icon: React.ComponentProps<typeof Ionicons>['name']
   label: string
   variant: 'outline' | 'solid'
   onPress: () => void
+  accessibilityHint?: string
 }) {
   const { colors } = useTheme()
   const solid = variant === 'solid'
@@ -233,6 +272,7 @@ function ActionButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={accessibilityHint}
       onPress={onPress}
       style={({ pressed }) => [
         styles.action,
@@ -290,7 +330,7 @@ const styles = StyleSheet.create({
   versions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   versionChip: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: 4 },
   versionText: { fontFamily: fonts.semibold, fontSize: 12 },
-  actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs },
   action: {
     flexDirection: 'row',
     alignItems: 'center',

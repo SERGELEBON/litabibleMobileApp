@@ -88,6 +88,8 @@ export interface FilmStream {
 }
 
 type Signal = { signal?: AbortSignal }
+/** Audio language of the films: defaults to the UI language (`ARCLIGHT_LANGUAGE_IDS[locale]`). */
+type FilmOptions = Signal & { languageId?: number }
 
 export interface FilmsClientConfig extends Omit<ApiConfig, 'apiHost'> {
   /** Optional Arclight API key (not required today). */
@@ -146,12 +148,12 @@ export class FilmsClient {
     }
   }
 
-  /** Films / series available with an audio track in the UI language. */
-  async listFilms(locale: Locale, { signal }: Signal = {}): Promise<Film[]> {
+  /** Films / series available with an audio track in the UI language (or `languageId`). */
+  async listFilms(locale: Locale, { signal, languageId }: FilmOptions = {}): Promise<Film[]> {
     const page = await this.client.get('/v2/media-components', FilmPageSchema, {
       params: this.params(locale, {
         subTypes: LISTED_SUBTYPES,
-        languageIds: ARCLIGHT_LANGUAGE_IDS[locale],
+        languageIds: languageId ?? ARCLIGHT_LANGUAGE_IDS[locale],
         isDeprecated: false,
         limit: 100,
       }),
@@ -168,7 +170,7 @@ export class FilmsClient {
   }
 
   /** Episodes / chapters of a series or feature film, in order. Empty for single videos. */
-  async getEpisodes(id: string, locale: Locale, { signal }: Signal = {}): Promise<Film[]> {
+  async getEpisodes(id: string, locale: Locale, { signal, languageId }: FilmOptions = {}): Promise<Film[]> {
     const links = await this.client.get(`/v2/media-component-links/${encodeURIComponent(id)}`, FilmLinksSchema, {
       params: this.apiKey ? { apiKey: this.apiKey } : {},
       signal,
@@ -179,7 +181,7 @@ export class FilmsClient {
     for (let i = 0; i < ids.length; i += 50) {
       const batch = ids.slice(i, i + 50)
       const page = await this.client.get('/v2/media-components', FilmPageSchema, {
-        params: this.params(locale, { ids: batch.join(','), languageIds: ARCLIGHT_LANGUAGE_IDS[locale], limit: 50 }),
+        params: this.params(locale, { ids: batch.join(','), languageIds: languageId ?? ARCLIGHT_LANGUAGE_IDS[locale], limit: 50 }),
         signal,
       })
       films.push(...page._embedded.mediaComponents)
@@ -189,9 +191,9 @@ export class FilmsClient {
     return ids.map((id) => byId.get(id)).filter((f): f is Film => f !== undefined)
   }
 
-  async getStream(id: string, locale: Locale, { signal }: Signal = {}): Promise<FilmStream> {
+  async getStream(id: string, locale: Locale, { signal, languageId }: FilmOptions = {}): Promise<FilmStream> {
     const data = await this.client.get(
-      `/v2/media-components/${encodeURIComponent(id)}/languages/${ARCLIGHT_LANGUAGE_IDS[locale]}`,
+      `/v2/media-components/${encodeURIComponent(id)}/languages/${languageId ?? ARCLIGHT_LANGUAGE_IDS[locale]}`,
       StreamSchema,
       { params: { platform: 'android', ...(this.apiKey ? { apiKey: this.apiKey } : {}) }, signal },
     )
