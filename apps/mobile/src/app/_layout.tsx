@@ -15,6 +15,7 @@ import { AppProviders } from '@/providers/AppProviders'
 import { HeaderActions } from '@/components/HeaderActions'
 import { LaunchScreen } from '@/components/LaunchScreen'
 import { usePreferences } from '@/store/preferences'
+import { useVerseOfDayScheduler } from '@/features/verse-of-day/useVerseOfDay'
 
 export { ErrorBoundary } from 'expo-router'
 
@@ -83,6 +84,7 @@ function LaunchGate() {
 function RootStack() {
   const { colors } = useTheme()
   const { t } = useT()
+  useVerseOfDayScheduler()
   return (
     <>
       <StatusBar style="light" />

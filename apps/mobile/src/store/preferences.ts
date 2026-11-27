@@ -7,6 +7,13 @@ import { DEFAULT_LOCALE, DEFAULT_POSITION, DEFAULT_VERSION_BY_LOCALE } from '@/l
 
 export const FONT_SCALES = [0.85, 1, 1.15, 1.3, 1.5] as const
 
+/** Daily "verse of the day" notification (opt-in, local time). */
+export interface VerseOfDaySettings {
+  enabled: boolean
+  hour: number
+  minute: number
+}
+
 interface PreferencesState {
   locale: Locale
   /** False until the reader picks a language (first-launch language screen). */
@@ -20,6 +27,11 @@ interface PreferencesState {
   focusVerse: number | null
   /** Not persisted: date shown on the Today tab (website `selectedDate`). */
   selectedDate: string
+  verseOfDay: VerseOfDaySettings
+  /** True once the in-app "verse every morning?" card was answered. */
+  verseOfDayPrompted: boolean
+  /** Not persisted: start the audio player when the reader next shows (Languages → Listen). */
+  pendingListen: boolean
   setLocale: (locale: Locale) => void
   setColorScheme: (scheme: ColorSchemePreference) => void
   setVersion: (versionId: string) => void
@@ -28,6 +40,11 @@ interface PreferencesState {
   openChapter: (ref: ChapterRef, focusVerse?: number) => void
   clearFocus: () => void
   setSelectedDate: (iso: string) => void
+  /** Bible language chosen in the Languages tab: version (+ recording), optionally start listening. */
+  chooseBible: (versionId: string, options?: { audioId?: string; listen?: boolean }) => void
+  consumePendingListen: () => void
+  setVerseOfDay: (settings: Partial<VerseOfDaySettings>) => void
+  setVerseOfDayPrompted: () => void
 }
 
 export const usePreferences = create<PreferencesState>()(
@@ -44,6 +61,9 @@ export const usePreferences = create<PreferencesState>()(
         position: DEFAULT_POSITION,
         focusVerse: null,
         selectedDate: todayISO(),
+        verseOfDay: { enabled: false, hour: 7, minute: 0 },
+        verseOfDayPrompted: false,
+        pendingListen: false,
         // Switching language also switches the Bible version when the reader
         // still uses the default one of the previous language.
         setLocale: (next) =>
@@ -66,6 +86,11 @@ export const usePreferences = create<PreferencesState>()(
         },
         clearFocus: () => set({ focusVerse: null }),
         setSelectedDate: (selectedDate) => set({ selectedDate }),
+        chooseBible: (versionId, { audioId, listen = false } = {}) =>
+          set((s) => ({ versionId, audioId: audioId ?? s.audioId, pendingListen: listen })),
+        consumePendingListen: () => set({ pendingListen: false }),
+        setVerseOfDay: (settings) => set((s) => ({ verseOfDay: { ...s.verseOfDay, ...settings } })),
+        setVerseOfDayPrompted: () => set({ verseOfDayPrompted: true }),
       }
     },
     {
@@ -80,7 +105,7 @@ export const usePreferences = create<PreferencesState>()(
         }
         return state
       },
-      partialize: ({ locale, languageChosen, colorScheme, versionId, audioId, fontScale, position }) => ({
+      partialize: ({
         locale,
         languageChosen,
         colorScheme,
@@ -88,6 +113,18 @@ export const usePreferences = create<PreferencesState>()(
         audioId,
         fontScale,
         position,
+        verseOfDay,
+        verseOfDayPrompted,
+      }) => ({
+        locale,
+        languageChosen,
+        colorScheme,
+        versionId,
+        audioId,
+        fontScale,
+        position,
+        verseOfDay,
+        verseOfDayPrompted,
       }),
     },
   ),

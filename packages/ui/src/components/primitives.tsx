@@ -39,13 +39,24 @@ export interface AppTextProps extends TextProps {
   color?: string
 }
 
-export function AppText({ variant = 'body', muted, color, style, ...rest }: AppTextProps) {
+export function AppText({ variant = 'body', muted, color, style, children, ...rest }: AppTextProps) {
   const { colors } = useTheme()
+  // Android measures `textTransform: 'uppercase'` text with its lowercase width,
+  // which clips labels inside rows ("VERSET DU" for "Verset du jour"):
+  // plain-string labels are upper-cased here instead.
+  const upper = variant === 'label' && typeof children === 'string'
   return (
     <Text
       {...rest}
-      style={[variantStyles[variant], { color: color ?? (muted ? colors.textMuted : colors.text) }, style]}
-    />
+      style={[
+        variantStyles[variant],
+        upper && styles.noTransform,
+        { color: color ?? (muted ? colors.textMuted : colors.text) },
+        style,
+      ]}
+    >
+      {upper ? children.toLocaleUpperCase() : children}
+    </Text>
   )
 }
 
@@ -290,6 +301,7 @@ export function ListRow({
 }
 
 const styles = StyleSheet.create({
+  noTransform: { textTransform: 'none' },
   button: {
     minHeight: 48,
     paddingHorizontal: spacing.lg,

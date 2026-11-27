@@ -55,6 +55,16 @@ export default function BibleReaderScreen() {
   const prefetch = usePrefetchAdjacentChapters()
   const audio = useReaderAudio(position, version)
 
+  // Languages tab → "Listen": open the player once the chosen version is known.
+  const pendingListen = usePreferences((s) => s.pendingListen)
+  const consumePendingListen = usePreferences((s) => s.consumePendingListen)
+  const { open: audioOpen, start: startAudio } = audio
+  useEffect(() => {
+    if (!pendingListen || !version) return
+    consumePendingListen()
+    if (!audioOpen) startAudio()
+  }, [pendingListen, version, audioOpen, startAudio, consumePendingListen])
+
   // Selection belongs to one chapter of one version: changing either clears it
   // (derived from a key instead of resetting state in an effect).
   const chapterKey = `${versionId}:${position.bookId}:${position.chapter}`

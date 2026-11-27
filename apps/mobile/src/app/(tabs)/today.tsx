@@ -5,6 +5,7 @@ import { addDays, bookName, isContentUnavailable, todayISO } from '@litabible/co
 import { useChapter, useDailyReading, useVersions } from '@litabible/hooks'
 import { AppText, Button, DayCard, ErrorState, LoadingState, MessageState, fonts, spacing, useT, useTheme } from '@litabible/ui'
 import { usePreferences } from '@/store/preferences'
+import { VerseOfDayCard } from '@/features/verse-of-day/VerseOfDayCard'
 
 /**
  * "Lecture quotidienne" of the website: the reading-plan entry of the day,
@@ -53,6 +54,8 @@ export default function TodayScreen() {
           style={styles.navArrow}
         />
       </View>
+
+      <VerseOfDayCard date={date} />
 
       <DayCard
         day={day}

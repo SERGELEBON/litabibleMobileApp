@@ -1,5 +1,5 @@
 import Constants from 'expo-constants'
-import { Alert, Linking, ScrollView, StyleSheet, View } from 'react-native'
+import { Alert, Linking, ScrollView, StyleSheet, Switch, View } from 'react-native'
 import { router } from 'expo-router'
 import { LITABIBLE_LINKS } from '@litabible/core'
 import {
@@ -15,6 +15,11 @@ import {
 } from '@litabible/ui'
 import { usePreferences } from '@/store/preferences'
 import { useHighlights } from '@/store/highlights'
+import { useEnableVerseOfDay } from '@/features/verse-of-day/useVerseOfDay'
+import { formatTime } from '@/features/verse-of-day/notifications'
+
+/** Times offered for the verse-of-the-day notification. */
+const VOTD_HOURS = [6, 7, 8, 12, 18, 21] as const
 
 const ABOUT_SECTIONS = ['missions', 'organisation', 'realisations', 'questions', 'conditions', 'mentions'] as const
 
@@ -27,6 +32,9 @@ export default function MoreScreen() {
   const setColorScheme = usePreferences((s) => s.setColorScheme)
   const highlightCount = useHighlights((s) => Object.keys(s.colors).length)
   const clearHighlights = useHighlights((s) => s.clearAll)
+  const verseOfDay = usePreferences((s) => s.verseOfDay)
+  const setVerseOfDay = usePreferences((s) => s.setVerseOfDay)
+  const enableVerseOfDay = useEnableVerseOfDay()
 
 
   const confirmClear = () =>
@@ -85,6 +93,36 @@ export default function MoreScreen() {
           </View>
         </View>
         <Divider />
+        <View style={styles.setting}>
+          <View style={styles.switchRow}>
+            <View style={styles.flex}>
+              <AppText variant="body">{t('votd.setting')}</AppText>
+              <AppText variant="caption" muted>
+                {t('votd.setting_desc', { time: formatTime(verseOfDay.hour, verseOfDay.minute, locale) })}
+              </AppText>
+            </View>
+            <Switch
+              accessibilityLabel={t('votd.setting')}
+              value={verseOfDay.enabled}
+              onValueChange={(on) => (on ? void enableVerseOfDay() : setVerseOfDay({ enabled: false }))}
+              trackColor={{ true: colors.brand, false: colors.border }}
+              thumbColor={verseOfDay.enabled ? colors.accent : '#f4f3f4'}
+            />
+          </View>
+          {verseOfDay.enabled ? (
+            <View style={styles.chips} accessibilityLabel={t('votd.time')}>
+              {VOTD_HOURS.map((h) => (
+                <Chip
+                  key={h}
+                  label={formatTime(h, 0, locale)}
+                  selected={verseOfDay.hour === h && verseOfDay.minute === 0}
+                  onPress={() => setVerseOfDay({ hour: h, minute: 0 })}
+                />
+              ))}
+            </View>
+          ) : null}
+        </View>
+        <Divider />
         <ListRow
           icon="color-wand-outline"
           title={t('more.clear_highlights')}
@@ -120,4 +158,6 @@ const styles = StyleSheet.create({
   setting: { padding: spacing.lg, gap: spacing.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   version: { textAlign: 'center' },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  flex: { flex: 1 },
 })

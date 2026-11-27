@@ -44,6 +44,26 @@ export function useChapter(request: ChapterRequest | null) {
   })
 }
 
+/**
+ * Imperative chapter fetch through the query cache (used outside React
+ * rendering, e.g. to build the verse-of-the-day notifications): served from
+ * the persisted cache when the chapter was already read, fetched otherwise.
+ */
+export function useFetchChapter() {
+  const queryClient = useQueryClient()
+  const bible = useBibleClient()
+  const host = useHost()
+  return useCallback(
+    (request: ChapterRequest) =>
+      queryClient.fetchQuery({
+        queryKey: litabibleKeys.chapter(host, request.versionId, request.bookId, request.chapter),
+        queryFn: ({ signal }) => bible.getChapter(request, { signal }),
+        staleTime: Infinity,
+      }),
+    [queryClient, bible, host],
+  )
+}
+
 /** Prefetch neighbouring chapters so "next" is instant. */
 export function usePrefetchAdjacentChapters() {
   const queryClient = useQueryClient()

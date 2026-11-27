@@ -14,6 +14,7 @@ export {
   useBibleSearch,
   useChapter,
   useChapterAudio,
+  useFetchChapter,
   usePrefetchAdjacentChapters,
   useVersions,
 } from './bible'

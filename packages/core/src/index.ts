@@ -69,3 +69,5 @@ export {
   type FilmsClientConfig,
   type FilmStream,
 } from './films'
+export { verseOfTheDay, VERSE_OF_THE_DAY_COUNT, type VerseOfTheDay } from './bible/verse-of-the-day'
+export { COMING_SOON_LANGUAGES, groupBibleLanguages, pickVersionForLanguage, type BibleLanguage } from './bible/languages'
