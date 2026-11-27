@@ -130,6 +130,12 @@ export function sortFeaturedFirst(films: readonly Film[]): Film[] {
 
 /** Media types shown in the app: films, series and collections (no isolated clips). */
 const LISTED_SUBTYPES = 'featureFilm,series,collection'
+/**
+ * For a local language: films and series only. In small languages the
+ * "collection" type mostly returns internal Jesus Film playlists
+ * ("JF Language Stack Collection", "Classique"…) that are not content.
+ */
+const LOCAL_SUBTYPES = 'featureFilm,series'
 
 export class FilmsClient {
   private readonly client: ApiClient
@@ -152,7 +158,7 @@ export class FilmsClient {
   async listFilms(locale: Locale, { signal, languageId }: FilmOptions = {}): Promise<Film[]> {
     const page = await this.client.get('/v2/media-components', FilmPageSchema, {
       params: this.params(locale, {
-        subTypes: LISTED_SUBTYPES,
+        subTypes: languageId ? LOCAL_SUBTYPES : LISTED_SUBTYPES,
         languageIds: languageId ?? ARCLIGHT_LANGUAGE_IDS[locale],
         isDeprecated: false,
         limit: 100,

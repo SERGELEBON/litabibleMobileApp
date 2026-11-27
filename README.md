@@ -104,16 +104,21 @@ Build de production Android : voir la section **Publication** ci-dessous (GitHub
 Bouton jaune pulsé au centre de la barre d'onglets (animation coupée si « réduire les animations »
 est activé dans le téléphone). Pour chaque langue : versions, **Lire**, **Écouter** (audio du site)
 et **Films** (films bibliques doublés dans la langue). Choisir une langue bascule la Bible (texte +
-audio) ; les menus restent dans la langue de l'interface.
+audio) ; les menus restent dans la langue de l'interface. Un champ de recherche (sans accents :
+« ebrie » trouve « Ébrié ») filtre la liste.
 
 | Langue | Texte | Audio / films | Source |
 |---|---|---|---|
 | Twi, Ewe, Yorùbá, Igbo, Hausa, Wolof, Malinké | ✅ | audio du site + films | litabible.com, Jesus Film Project |
 | **Soussou (Sosoxui)** | ✅ Bible complète | films | [eBible.org](https://ebible.org/Scriptures/details.php?id=sus) via [bible.helloao.org](https://bible.helloao.org) (licence CC BY-NC-ND : crédit affiché, texte non modifié) |
 | **Mooré, Dioula, Baoulé, Agni, Bété (Daloa, Gagnoa), Gouro, Ga, Bambara** | bientôt | ✅ films (JÉSUS, séries…) | Jesus Film Project (Arclight, gratuit) |
+| **Yaouré** | ✅ Nouveau Testament | — | eBible.org via bible.helloao.org (CC BY-NC-ND) |
+| **Guéré, Adjoukrou, Abidji, Ébrié**, Abouré, Avikam, Bakwé, Dan (Yacouba), Dida (Yocoboué), Djimini, Gagou, Godié, Koulango (Bondoukou, Bouna), Kroumen (Tépo), Lobi, Malinké, Mwan, Nzema, Sénoufo (Cebaara, Nyarafolo), Tagbana, Toura, Wobé | bientôt | ✅ film JÉSUS | Jesus Film Project |
 
-Recherche faite (novembre 2026) : aucune source **libre** de texte pour Mooré, Gouro, Bété, Baoulé
-et Ga. Dioula (Bible complète), Agni (NT), Dan/Yacouba et Wè existent sur eBible.org mais sont
+Recherche faite (novembre 2026) : aucune source **libre** de texte pour Mooré, Gouro, Bété, Baoulé,
+Ga, Guéré, Abidji, Ébrié, Attié, Abbey, Abron, Alladian, Mahou (ni film pour ces 5 derniers).
+Adjoukrou, Wobé, Mwan, Kroumen (Tépo) et Djimini (Bible complète) ont un texte sur eBible.org mais
+**non redistribuable**. Attention au code `aby` : c'est l'Aneme Wake (Papouasie), pas l'Abbey. Dioula (Bible complète), Agni (NT), Dan/Yacouba et Wè existent sur eBible.org mais sont
 **non redistribuables** (© Wycliffe) : il faut l'accord écrit de l'éditeur (Alliance Biblique de
 Côte d'Ivoire / Wycliffe) avant de les intégrer. Les Bibles audio de ces langues existent chez
 Bible Brain (Faith Comes By Hearing) : la clé API demandée permettra de les ajouter.

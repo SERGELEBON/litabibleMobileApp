@@ -1,5 +1,5 @@
 import { ApiClient, ApiError, getApiErrorCode } from './client'
-import { isValidChapter } from './bible/canon'
+import { getBook, isValidChapter } from './bible/canon'
 import { OPEN_BIBLE_LANGUAGE_NAMES, OPEN_BIBLE_VERSIONS, OpenBibleClient, getOpenBibleVersion } from './bible/open-bible'
 import {
   AudioCatalogSchema,
@@ -84,7 +84,11 @@ export class BibleClient {
       throw new RangeError(`Invalid chapter: book ${bookId}, chapter ${chapter}`)
     }
     const open = getOpenBibleVersion(versionId)
-    if (open) return this.openBible.getChapter(open, bookId, chapter, { signal }).catch(mapUnavailable)
+    if (open) {
+      // Same answer as the website for a New Testament only version.
+      if (open.ntOnly && getBook(bookId)?.testament === 'OT') throw new ContentUnavailableError('nt_only')
+      return this.openBible.getChapter(open, bookId, chapter, { signal }).catch(mapUnavailable)
+    }
     return this.client
       .get('/api/bible/chapter', ChapterSchema, {
         params: { version: versionId, book: bookId, chapter },

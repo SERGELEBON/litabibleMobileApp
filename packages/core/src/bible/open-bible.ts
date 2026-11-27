@@ -27,10 +27,21 @@ export const OPEN_BIBLE_VERSIONS: readonly OpenBibleVersion[] = [
     openBibleId: 'sus_pbt',
     attribution: '© 2015 Mission Évangélique Réformée Néerlandaise · eBible.org (CC BY-NC-ND)',
   },
+  {
+    id: 'YRE',
+    name: "Bali -le 'fluba 'trɛ (Yaouré, Nouveau Testament)",
+    language: 'yre',
+    ntOnly: true,
+    openBibleId: 'yre_wbt',
+    attribution: '© 1999 Wycliffe Bible Translators · eBible.org (CC BY-NC-ND)',
+  },
 ]
 
 /** Language names added to the catalogue for the open versions. */
-export const OPEN_BIBLE_LANGUAGE_NAMES: Readonly<Record<string, string>> = { sus: 'Sosoxui (Soussou)' }
+export const OPEN_BIBLE_LANGUAGE_NAMES: Readonly<Record<string, string>> = {
+  sus: 'Sosoxui (Soussou)',
+  yre: 'Yaouré',
+}
 
 export function getOpenBibleVersion(versionId: string): OpenBibleVersion | undefined {
   return OPEN_BIBLE_VERSIONS.find((v) => v.id === versionId)

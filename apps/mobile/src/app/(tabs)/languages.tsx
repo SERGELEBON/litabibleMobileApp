@@ -1,5 +1,5 @@
-import { useMemo } from 'react'
-import { AccessibilityInfo, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { useMemo, useState } from 'react'
+import { AccessibilityInfo, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native'
 import { router } from 'expo-router'
 import * as Haptics from 'expo-haptics'
 import { Ionicons } from '@expo/vector-icons'
@@ -28,6 +28,7 @@ export default function LanguagesScreen() {
   const versionId = usePreferences((s) => s.versionId)
   const chooseBible = usePreferences((s) => s.chooseBible)
 
+  const [filter, setFilter] = useState('')
   const languages = useMemo(
     () => (versions.data ? groupBibleLanguages(versions.data, audios.data ?? []) : []),
     [versions.data, audios.data],
@@ -62,11 +63,13 @@ export default function LanguagesScreen() {
     router.push({ pathname: '/films/[lang]', params: { lang: String(language.arclightLanguageId), name: language.name } })
   }
 
-  const local = languages.filter((l) => l.local)
-  const international = languages.filter((l) => !l.local)
+  const query = normalize(filter)
+  const shown = query ? languages.filter((l) => normalize(l.name).includes(query) || l.code === query) : languages
+  const local = shown.filter((l) => l.local)
+  const international = shown.filter((l) => !l.local)
   const uiLanguage = LOCALE_OPTIONS.find((l) => l.code === locale)?.name ?? locale
   // Website "Coming soon" list: local languages whose Bible text is not available yet.
-  const textComingSoon = local.filter((l) => l.versions.length === 0).map((l) => l.name)
+  const textComingSoon = languages.filter((l) => l.local && l.versions.length === 0).map((l) => l.name)
 
   const renderCard = (language: BibleLanguage) => (
     <LanguageCard
@@ -104,11 +107,45 @@ export default function LanguagesScreen() {
         </View>
       </View>
 
-      <SectionTitle icon="earth" title={t('languages.local_section')} />
-      {local.map(renderCard)}
+      <View style={[styles.filter, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <Ionicons name="search" size={20} color={colors.textMuted} />
+        <TextInput
+          value={filter}
+          onChangeText={setFilter}
+          placeholder={t('languages.filter_ph')}
+          placeholderTextColor={colors.textMuted}
+          style={[styles.filterInput, { color: colors.text }]}
+          autoCorrect={false}
+          autoCapitalize="none"
+          returnKeyType="search"
+          accessibilityLabel={t('languages.filter_ph')}
+        />
+        {filter ? (
+          <Pressable onPress={() => setFilter('')} accessibilityRole="button" accessibilityLabel={t('common.close')} hitSlop={8}>
+            <Ionicons name="close-circle" size={20} color={colors.textMuted} />
+          </Pressable>
+        ) : null}
+      </View>
 
-      <SectionTitle icon="globe-outline" title={t('languages.international_section')} />
-      {international.map(renderCard)}
+      {local.length > 0 ? (
+        <>
+          <SectionTitle icon="earth" title={t('languages.local_section')} />
+          {local.map(renderCard)}
+        </>
+      ) : null}
+
+      {international.length > 0 ? (
+        <>
+          <SectionTitle icon="globe-outline" title={t('languages.international_section')} />
+          {international.map(renderCard)}
+        </>
+      ) : null}
+
+      {shown.length === 0 ? (
+        <AppText muted style={styles.hint}>
+          {t('languages.filter_none', { q: filter.trim() })}
+        </AppText>
+      ) : null}
 
       <View style={[styles.soon, { borderTopColor: colors.border }]}>
         <AppText variant="subheading">{t('bible.coming_soon')}</AppText>
@@ -315,7 +352,26 @@ function Legend({ icon, label }: { icon: React.ComponentProps<typeof Ionicons>['
   )
 }
 
+/** Accent- and case-insensitive ("ebrie" finds "Ébrié"). */
+function normalize(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+}
+
 const styles = StyleSheet.create({
+  filter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    borderWidth: 1,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    minHeight: 48,
+  },
+  filterInput: { flex: 1, fontFamily: fonts.regular, fontSize: 16, paddingVertical: spacing.sm },
   content: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
   intro: { gap: spacing.xs, marginBottom: spacing.xs },
   legend: { flexDirection: 'row', gap: spacing.lg, marginTop: spacing.xs },

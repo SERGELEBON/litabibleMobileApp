@@ -65,8 +65,8 @@ describe('BibleClient with open versions', () => {
   it('appends the open versions and their language to the catalogue', async () => {
     const api = new ApiClient({ fetch: (() => json(site)) as unknown as typeof globalThis.fetch })
     const catalog = await new BibleClient(api).getVersions()
-    expect(catalog.versions.map((v) => v.id)).toEqual(['LSG', 'SUS'])
-    expect(catalog.languageOrder).toEqual(['fr', 'sus'])
+    expect(catalog.versions.map((v) => v.id)).toEqual(['LSG', 'SUS', 'YRE'])
+    expect(catalog.languageOrder).toEqual(['fr', 'sus', 'yre'])
     expect(catalog.languageNames.sus).toContain('Soussou')
     expect(catalog.versions[1]).not.toHaveProperty('openBibleId')
     expect(catalog.versions[1]!.attribution).toContain('eBible.org')
@@ -84,5 +84,12 @@ describe('BibleClient with open versions', () => {
     const search = await bible.search({ query: 'Isa', versionId: 'SUS' })
     expect(search).toMatchObject({ results: [], error: SEARCH_UNSUPPORTED })
     expect(siteFetch).not.toHaveBeenCalled()
+  })
+
+  it('answers "New Testament only" for an Old Testament book of an NT-only open version', async () => {
+    const openFetch = vi.fn(() => json(susuJohn3))
+    const bible = new BibleClient(new ApiClient(), new OpenBibleClient({ fetch: openFetch as unknown as typeof globalThis.fetch }))
+    await expect(bible.getChapter({ versionId: 'YRE', bookId: 1, chapter: 1 })).rejects.toMatchObject({ reason: 'nt_only' })
+    expect(openFetch).not.toHaveBeenCalled()
   })
 })
