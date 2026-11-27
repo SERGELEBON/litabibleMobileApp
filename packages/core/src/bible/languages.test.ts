@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { groupBibleLanguages, pickVersionForLanguage } from './languages'
-import { verseOfTheDay, VERSE_OF_THE_DAY_COUNT } from './verse-of-the-day'
+import { PSALMS_WITH_SHIFTED_VERSES, verseOfTheDay, VERSE_OF_THE_DAY_COUNT } from './verse-of-the-day'
 import { getBook, isValidChapter } from './canon'
 import type { AudioBible, VersionsCatalog } from '../schemas'
 
@@ -78,6 +78,8 @@ describe('verseOfTheDay', () => {
       expect(getBook(v.bookId)).toBeDefined()
       expect(isValidChapter(v)).toBe(true)
       expect(v.verse).toBeGreaterThan(0)
+      // Same verse number in French and English Bibles.
+      if (v.bookId === 19) expect(PSALMS_WITH_SHIFTED_VERSES).not.toContain(v.chapter)
       seen.add(`${v.bookId}.${v.chapter}.${v.verse}`)
     }
     expect(seen.size).toBe(VERSE_OF_THE_DAY_COUNT)
