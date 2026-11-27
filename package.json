@@ -1,0 +1,24 @@
+{
+  "name": "litabible-monorepo",
+  "private": true,
+  "version": "1.0.0",
+  "description": "LitaBible mobile app (Expo / React Native) — core ← hooks ← ui layered SDK, same architecture as the YouVersion Platform SDK.",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "npm run start --workspace=@litabible/mobile",
+    "android": "npm run android --workspace=@litabible/mobile",
+    "ios": "npm run ios --workspace=@litabible/mobile",
+    "web": "npm run web --workspace=@litabible/mobile",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "eslint apps packages",
+    "check": "npm run typecheck && npm run test",
+    "release": "node scripts/release.mjs"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "@litabible/ui",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LitaBible React Native UI: theme, i18n and ready-made components (Bible reader, pickers, reading plan, videos) on top of @litabible/hooks.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "react-native": "src/index.ts",
+  "sideEffects": false,
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@litabible/core": "*",
+    "@litabible/hooks": "*"
+  },
+  "peerDependencies": {
+    "react": ">=19",
+    "react-native": "*",
+    "@expo/vector-icons": "*"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "typescript": "~6.0.3"
+  }
+}

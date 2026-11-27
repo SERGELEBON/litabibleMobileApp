@@ -1,0 +1,25 @@
+{
+  "name": "@litabible/hooks",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LitaBible React hooks: provider, API clients and TanStack Query data hooks on top of @litabible/core.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "react-native": "src/index.ts",
+  "sideEffects": false,
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@litabible/core": "*",
+    "@tanstack/react-query": "^5.90.0",
+    "@tanstack/react-query-persist-client": "^5.90.0"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "typescript": "~6.0.3"
+  }
+}

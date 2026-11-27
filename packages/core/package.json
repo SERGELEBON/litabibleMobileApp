@@ -1,0 +1,21 @@
+{
+  "name": "@litabible/core",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LitaBible core: typed API client for www.litabible.com, zod schemas, Bible canon & references, reading plan. Framework-agnostic (no React).",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "react-native": "src/index.ts",
+  "sideEffects": false,
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3",
+    "vitest": "^4.0.0"
+  }
+}

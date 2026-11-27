@@ -1,0 +1,114 @@
+# Construit l'APK signé et le publie dans une GitHub Release à chaque tag vX.Y.Z.
+# L'app Obtainium (sur le téléphone) détecte la nouvelle Release et propose / installe la mise à jour.
+name: Release Android
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      CI: '1'
+      NODE_ENV: production
+      APP_DIR: apps/mobile
+      # Clés publiques intégrées à l'app (facultatives : l'app fonctionne sans).
+      EXPO_PUBLIC_ARCLIGHT_API_KEY: ${{ vars.EXPO_PUBLIC_ARCLIGHT_API_KEY }}
+      EXPO_PUBLIC_BIBLE_BRAIN_KEY: ${{ vars.EXPO_PUBLIC_BIBLE_BRAIN_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Vérifier (types + lint + tests)
+        run: |
+          npm run typecheck
+          npm run lint
+          npm test
+
+      - name: Vérifier la configuration
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          LITABIBLE_KEYSTORE_PASSWORD: ${{ secrets.LITABIBLE_KEYSTORE_PASSWORD }}
+          LITABIBLE_KEY_PASSWORD: ${{ secrets.LITABIBLE_KEY_PASSWORD }}
+        run: |
+          missing=""
+          [ -n "$KEYSTORE_B64" ] || missing="$missing ANDROID_KEYSTORE_BASE64"
+          [ -n "$LITABIBLE_KEYSTORE_PASSWORD" ] || missing="$missing LITABIBLE_KEYSTORE_PASSWORD"
+          [ -n "$LITABIBLE_KEY_PASSWORD" ] || missing="$missing LITABIBLE_KEY_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error::Secrets manquants :$missing (voir README, section Publication)"
+            exit 1
+          fi
+          # La version de app.json doit correspondre au tag (v1.2.0 <-> "1.2.0").
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            app_version=$(node -p "require('./${APP_DIR}/app.json').expo.version")
+            [ "v${app_version}" = "${GITHUB_REF_NAME}" ] || { echo "::error::Tag ${GITHUB_REF_NAME} ≠ version app.json ${app_version}"; exit 1; }
+          fi
+
+      - name: Restaurer la clé de signature
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          LITABIBLE_KEYSTORE_PASSWORD: ${{ secrets.LITABIBLE_KEYSTORE_PASSWORD }}
+          LITABIBLE_KEY_ALIAS: ${{ vars.LITABIBLE_KEY_ALIAS || 'litabible' }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/litabible-release.jks"
+          echo "LITABIBLE_KEYSTORE_FILE=$RUNNER_TEMP/litabible-release.jks" >> "$GITHUB_ENV"
+          # Vérifie clé + mot de passe tout de suite (échec en secondes plutôt qu'après 20 min de build).
+          if ! keytool -list -keystore "$RUNNER_TEMP/litabible-release.jks" -storepass "$LITABIBLE_KEYSTORE_PASSWORD" -alias "$LITABIBLE_KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::LITABIBLE_KEYSTORE_PASSWORD ne correspond pas à ANDROID_KEYSTORE_BASE64 (ou alias '$LITABIBLE_KEY_ALIAS' absent)."
+            exit 1
+          fi
+
+      - name: Générer le projet Android
+        working-directory: ${{ env.APP_DIR }}
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Construire l'APK
+        working-directory: ${{ env.APP_DIR }}/android
+        env:
+          LITABIBLE_KEYSTORE_PASSWORD: ${{ secrets.LITABIBLE_KEYSTORE_PASSWORD }}
+          LITABIBLE_KEY_PASSWORD: ${{ secrets.LITABIBLE_KEY_PASSWORD }}
+          LITABIBLE_KEY_ALIAS: ${{ vars.LITABIBLE_KEY_ALIAS || 'litabible' }}
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon
+
+      - name: Publier la Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk="LitaBible-${GITHUB_REF_NAME}.apk"
+          cp "${APP_DIR}/android/app/build/outputs/apk/release/app-release.apk" "$apk"
+          sha256sum "$apk" > "$apk.sha256"
+          gh release create "$GITHUB_REF_NAME" "$apk" "$apk.sha256" \
+            --title "LitaBible ${GITHUB_REF_NAME}" --generate-notes
+
+      - name: Conserver l'APK (lancement manuel)
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: litabible-apk
+          path: ${{ env.APP_DIR }}/android/app/build/outputs/apk/release/app-release.apk

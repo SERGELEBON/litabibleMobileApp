@@ -1,0 +1,17 @@
+node_modules/
+.expo/
+dist/
+web-build/
+coverage/
+*.log
+.DS_Store
+# Expo CNG — native folders are generated (npx expo prebuild)
+apps/mobile/android/
+apps/mobile/ios/
+.env*.local
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+.env

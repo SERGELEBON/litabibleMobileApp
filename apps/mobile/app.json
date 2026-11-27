@@ -1,0 +1,59 @@
+{
+  "expo": {
+    "name": "LitaBible",
+    "slug": "litabible",
+    "scheme": "litabible",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "description": "La Bible et les lectures du jour — application mobile de litabible.com.",
+    "primaryColor": "#1a4fa0",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.litabible.app",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.litabible.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#1a4fa0",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "versionCode": 1
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-audio",
+      "expo-localization",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "resizeMode": "contain",
+          "backgroundColor": "#1a4fa0"
+        }
+      ],
+      "expo-image",
+      "expo-web-browser",
+      "expo-sharing",
+      "expo-video",
+      "./plugins/with-release-signing"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
