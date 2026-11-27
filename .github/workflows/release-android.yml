@@ -79,14 +79,52 @@ jobs:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           LITABIBLE_KEYSTORE_PASSWORD: ${{ secrets.LITABIBLE_KEYSTORE_PASSWORD }}
           LITABIBLE_KEY_ALIAS: ${{ vars.LITABIBLE_KEY_ALIAS || 'litabible' }}
+          LITABIBLE_KEY_PASSWORD: ${{ secrets.LITABIBLE_KEY_PASSWORD }}
+          # Empreinte (publique) du certificat LitaBible : garantit que les mises à jour restent installables.
+          EXPECTED_CERT_SHA256: B8:0E:0E:19:21:1F:1B:7F:51:BA:EF:A3:83:5F:2E:9D:41:1C:45:C3:FA:96:DD:27:B4:C4:35:44:D5:8D:34:4C
         run: |
-          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/litabible-release.jks"
-          echo "LITABIBLE_KEYSTORE_FILE=$RUNNER_TEMP/litabible-release.jks" >> "$GITHUB_ENV"
-          # Vérifie clé + mot de passe tout de suite (échec en secondes plutôt qu'après 20 min de build).
-          if ! keytool -list -keystore "$RUNNER_TEMP/litabible-release.jks" -storepass "$LITABIBLE_KEYSTORE_PASSWORD" -alias "$LITABIBLE_KEY_ALIAS" >/dev/null 2>&1; then
-            echo "::error::LITABIBLE_KEYSTORE_PASSWORD ne correspond pas à ANDROID_KEYSTORE_BASE64 (ou alias '$LITABIBLE_KEY_ALIAS' absent)."
+          jks="$RUNNER_TEMP/litabible-release.jks"
+          # Tolère les espaces / retours à la ligne ajoutés au copier-coller.
+          store_pw=$(printf '%s' "$LITABIBLE_KEYSTORE_PASSWORD" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+          key_pw=$(printf '%s' "$LITABIBLE_KEY_PASSWORD" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+          echo "::add-mask::$store_pw"
+          echo "::add-mask::$key_pw"
+
+          if ! printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > "$jks" 2>/dev/null; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 n'est pas du base64 valide : recopier TOUT le fichier keystore-base64.txt (Ctrl+A puis Ctrl+C ; il commence par MIIQ)."
             exit 1
           fi
+          echo "Keystore décodé : $(stat -c%s "$jks") octets (attendu : 4350)."
+
+          # Vérifie clé + mot de passe tout de suite (échec en secondes plutôt qu'après 20 min de build).
+          if ! out=$(keytool -list -v -keystore "$jks" -storepass "$store_pw" -alias "$LITABIBLE_KEY_ALIAS" 2>&1); then
+            if grep -qi 'password was incorrect\|mot de passe.*incorrect' <<<"$out"; then
+              echo "::error::LITABIBLE_KEYSTORE_PASSWORD est incorrect (ou ANDROID_KEYSTORE_BASE64 incomplet : il doit commencer par MIIQ). Recopier la valeur après « LITABIBLE_KEYSTORE_PASSWORD= » dans release-signing.env."
+            elif grep -qi 'alias' <<<"$out"; then
+              echo "::error::Alias '$LITABIBLE_KEY_ALIAS' absent du keystore (variable LITABIBLE_KEY_ALIAS)."
+            else
+              echo "::error::ANDROID_KEYSTORE_BASE64 ne donne pas un keystore valide (copie incomplète ?) : recopier TOUT keystore-base64.txt."
+            fi
+            exit 1
+          fi
+          cert=$(keytool -exportcert -rfc -keystore "$jks" -storepass "$store_pw" -alias "$LITABIBLE_KEY_ALIAS" 2>/dev/null \
+            | openssl x509 -noout -fingerprint -sha256 | sed 's/.*=//')
+          if [ "$cert" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "::error::Ce keystore n'est pas la clé LitaBible (empreinte $cert) : les téléphones refuseraient la mise à jour."
+            exit 1
+          fi
+          if [ "$key_pw" != "$store_pw" ]; then
+            echo "::error::LITABIBLE_KEY_PASSWORD doit être identique à LITABIBLE_KEYSTORE_PASSWORD (clé PKCS12)."
+            exit 1
+          fi
+
+          {
+            echo "LITABIBLE_KEYSTORE_FILE=$jks"
+            echo "LITABIBLE_KEYSTORE_PASSWORD=$store_pw"
+            echo "LITABIBLE_KEY_PASSWORD=$key_pw"
+            echo "LITABIBLE_KEY_ALIAS=$LITABIBLE_KEY_ALIAS"
+          } >> "$GITHUB_ENV"
+          echo "✔ Clé de signature LitaBible vérifiée."
 
       # NODE_ENV=production seulement pour le build : défini pour tout le job, il ferait
       # sauter les devDependencies à « npm ci » (vitest, types…) et casserait les vérifications.
@@ -98,11 +136,9 @@ jobs:
 
       - name: Construire l'APK
         working-directory: ${{ env.APP_DIR }}/android
+        # Fichier, mots de passe (nettoyés) et alias viennent de l'étape précédente (GITHUB_ENV).
         env:
           NODE_ENV: production
-          LITABIBLE_KEYSTORE_PASSWORD: ${{ secrets.LITABIBLE_KEYSTORE_PASSWORD }}
-          LITABIBLE_KEY_PASSWORD: ${{ secrets.LITABIBLE_KEY_PASSWORD }}
-          LITABIBLE_KEY_ALIAS: ${{ vars.LITABIBLE_KEY_ALIAS || 'litabible' }}
         run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon
 
       - name: Préparer l'APK
