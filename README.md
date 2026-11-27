@@ -136,8 +136,15 @@ npm run release -- major     # 1.0.0 -> 2.0.0
 
 Le script vérifie types / lint / tests, incrémente `version` et `versionCode` dans
 `apps/mobile/app.json`, commit, crée le tag et pousse. GitHub Actions construit puis publie la Release.
-Un lancement manuel (*Actions → Release Android → Run workflow*) construit l'APK sans Release
-(téléchargeable dans les artefacts du run).
+**Sans ligne de commande** : sur GitHub, *Actions → Release Android → Run workflow*.
+Cocher « Publier aussi une GitHub Release » publie la version actuelle d'`app.json`
+(penser à l'augmenter avant : `version` + `versionCode`), sinon l'APK est seulement construit.
+
+**Où trouver l'APK** :
+- dans la **Release** (`LitaBible-vX.Y.Z.apk`), c'est elle que suit Obtainium ;
+- dans chaque **run GitHub Actions**, section *Artifacts* (`LitaBible-vX.Y.Z-apk`, gardé 30 jours,
+  téléchargement réservé aux personnes connectées à GitHub) ;
+- l'empreinte SHA-256 est affichée dans le résumé du run et jointe en `.sha256`.
 
 ### Installer et recevoir les mises à jour (téléphone Android)
 

@@ -1,11 +1,16 @@
-# Construit l'APK signé et le publie dans une GitHub Release à chaque tag vX.Y.Z.
-# L'app Obtainium (sur le téléphone) détecte la nouvelle Release et propose / installe la mise à jour.
+# Construit l'APK signé à chaque tag vX.Y.Z (ou lancement manuel) : l'APK est joint au run (Artifacts)
+# et publié dans une GitHub Release, que l'app Obtainium suit pour mettre à jour les téléphones Android.
 name: Release Android
 
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publier aussi une GitHub Release (tag v<version d'app.json>) pour Obtainium"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -96,20 +101,41 @@ jobs:
           LITABIBLE_KEY_ALIAS: ${{ vars.LITABIBLE_KEY_ALIAS || 'litabible' }}
         run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon
 
-      - name: Publier la Release
-        if: github.ref_type == 'tag'
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Préparer l'APK
+        id: apk
         run: |
-          apk="LitaBible-${GITHUB_REF_NAME}.apk"
+          version="v$(node -p "require('./${APP_DIR}/app.json').expo.version")"
+          apk="LitaBible-${version}.apk"
           cp "${APP_DIR}/android/app/build/outputs/apk/release/app-release.apk" "$apk"
           sha256sum "$apk" > "$apk.sha256"
-          gh release create "$GITHUB_REF_NAME" "$apk" "$apk.sha256" \
-            --title "LitaBible ${GITHUB_REF_NAME}" --generate-notes
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "file=$apk" >> "$GITHUB_OUTPUT"
+          echo "### 📦 ${apk}" >> "$GITHUB_STEP_SUMMARY"
+          echo "SHA-256 : \`$(cut -d' ' -f1 "$apk.sha256")\`" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Conserver l'APK (lancement manuel)
-        if: github.ref_type != 'tag'
+      # L'APK est toujours téléchargeable depuis la page du run (section « Artifacts »).
+      - name: Joindre l'APK au run GitHub Actions
         uses: actions/upload-artifact@v4
         with:
-          name: litabible-apk
-          path: ${{ env.APP_DIR }}/android/app/build/outputs/apk/release/app-release.apk
+          name: LitaBible-${{ steps.apk.outputs.version }}-apk
+          path: |
+            ${{ steps.apk.outputs.file }}
+            ${{ steps.apk.outputs.file }}.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      # La Release est ce que suit Obtainium pour mettre à jour les téléphones.
+      - name: Publier la Release (Obtainium)
+        if: github.ref_type == 'tag' || inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.apk.outputs.version }}
+          APK: ${{ steps.apk.outputs.file }}
+        run: |
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            echo "::error::La Release $VERSION existe déjà : augmente la version (npm run release) avant de republier."
+            exit 1
+          fi
+          gh release create "$VERSION" "$APK" "$APK.sha256" \
+            --target "$GITHUB_SHA" --title "LitaBible ${VERSION}" --generate-notes --latest
+          echo "Release : ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${VERSION}" >> "$GITHUB_STEP_SUMMARY"
