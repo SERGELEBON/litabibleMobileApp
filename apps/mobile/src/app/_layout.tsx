@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { StyleSheet, View } from 'react-native'
 import { Stack } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
@@ -12,6 +13,8 @@ import {
 import { fonts, useT, useTheme } from '@litabible/ui'
 import { AppProviders } from '@/providers/AppProviders'
 import { HeaderActions } from '@/components/HeaderActions'
+import { LaunchScreen } from '@/components/LaunchScreen'
+import { usePreferences } from '@/store/preferences'
 
 export { ErrorBoundary } from 'expo-router'
 
@@ -32,17 +35,49 @@ export default function RootLayout() {
     OpenSans_700Bold,
   })
 
-  useEffect(() => {
-    if (loaded || error) void SplashScreen.hideAsync()
-  }, [loaded, error])
-
+  // The native splash stays up until the fonts are ready; the JS LaunchScreen
+  // (same blue + logo) then takes over and hides it once laid out.
   if (!loaded && !error) return null
 
   return (
     <AppProviders>
-      <RootStack />
+      <View style={styles.root}>
+        <RootStack />
+        <LaunchGate />
+      </View>
     </AppProviders>
   )
+}
+
+/** On first launch the logo stays this long, while the language picker opens beneath it. */
+const FIRST_LAUNCH_MIN_MS = 1800
+
+const subscribeHydration = (onChange: () => void) => usePreferences.persist.onFinishHydration(onChange)
+const getHydrated = () => usePreferences.persist.hasHydrated()
+
+/**
+ * Logo + loader shown while the stored preferences load. First launch: kept
+ * on screen a little longer, then fades to reveal the language picker (opened
+ * by the tabs layout). Later launches: fades out as soon as everything is ready.
+ */
+function LaunchGate() {
+  const hydrated = useSyncExternalStore(subscribeHydration, getHydrated)
+  const [minElapsed, setMinElapsed] = useState(false)
+  const [visible, setVisible] = useState(true)
+  const firstLaunch = useRef<boolean | null>(null)
+
+  useEffect(() => {
+    if (!hydrated) return
+    firstLaunch.current ??= !usePreferences.getState().languageChosen
+    const id = setTimeout(() => setMinElapsed(true), firstLaunch.current ? FIRST_LAUNCH_MIN_MS : 150)
+    return () => clearTimeout(id)
+  }, [hydrated])
+
+  const hide = useCallback(() => setVisible(false), [])
+  const hideNativeSplash = useCallback(() => void SplashScreen.hideAsync().catch(() => undefined), [])
+
+  if (!visible) return null
+  return <LaunchScreen done={hydrated && minElapsed} onHidden={hide} onReady={hideNativeSplash} />
 }
 
 function RootStack() {
@@ -74,3 +109,7 @@ function RootStack() {
     </>
   )
 }
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+})
