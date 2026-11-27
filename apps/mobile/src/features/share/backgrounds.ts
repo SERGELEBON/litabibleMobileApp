@@ -25,8 +25,8 @@ export const BUILT_IN_BACKGROUNDS: BackgroundOption[] = [
   {
     id: 'bible',
     labelKey: 'share.bg.bible',
-    background: { kind: 'image', source: require('../../../assets/brand/vitrail-bg.png'), overlay: 'rgba(0,0,0,0.34)', textAlign: 'top' },
-    thumbnail: require('../../../assets/brand/vitrail-bg.png'),
+    background: { kind: 'image', source: require('../../../assets/brand/vitrail-bg.jpg'), overlay: 'rgba(0,0,0,0.34)', textAlign: 'top' },
+    thumbnail: require('../../../assets/brand/vitrail-bg.jpg'),
   },
   photo('open-book', require('../../../assets/backgrounds/open-book.jpg'), 'rgba(0,0,0,0.5)'),
   photo('sunset-field', require('../../../assets/backgrounds/sunset-field.jpg')),

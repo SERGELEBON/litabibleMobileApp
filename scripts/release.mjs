@@ -46,6 +46,7 @@ if (out(`git tag -l ${tag}`)) fail(`Le tag ${tag} existe déjà.`)
 
 // 3. Vérifications qualité avant de publier.
 console.log(`\n▶ Vérifications (types, lint, tests) avant ${tag}…`)
+run('bash scripts/check-images.sh')
 run('npm run typecheck')
 run('npm run lint')
 run('npm test')

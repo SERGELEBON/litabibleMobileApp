@@ -51,7 +51,7 @@ Sens des dépendances : `core` ← `hooks` ← `ui` ← `apps/mobile`. Les paque
 ## Langue et partage
 
 - **English par défaut.** Au premier lancement, un écran propose English / Français / Español, avec le titre écrit dans les trois langues. Un bouton jaune « 🌐 EN » reste visible en haut de chaque écran (lecteur et onglets) pour changer de langue. Changer de langue change aussi la version par défaut (BSB → LSG → RVR09).
-- **Partage de versets en image** : la photo « Bible ouverte » du site (`vitrail-bg.png`) sert de fond par défaut, avec deux autres fonds au choix (bleu LitaBible, nuit). L'image est générée en 1080×1350 (`react-native-view-shot`) puis partagée (`expo-sharing`). Le partage en texte reste possible.
+- **Partage de versets en image** : la photo « Bible ouverte » du site (`vitrail-bg.jpg`) sert de fond par défaut, avec deux autres fonds au choix (bleu LitaBible, nuit). L'image est générée en 1080×1350 (`react-native-view-shot`) puis partagée (`expo-sharing`). Le partage en texte reste possible.
 
 ## Films bibliques (intégrés)
 

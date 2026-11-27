@@ -45,6 +45,7 @@ jobs:
 
       - name: Vérifier (types + lint + tests)
         run: |
+          bash scripts/check-images.sh
           npm run typecheck
           npm run lint
           npm test
